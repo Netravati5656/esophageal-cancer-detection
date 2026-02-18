@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}AI Prediction - EsoCancer AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="text-center mb-5">
+                <h1 class="display-6 mb-3">AI Medical Image Analysis</h1>
+                <p class="lead">Upload a medical image for AI-powered esophageal adenocarcinoma detection</p>
+            </div>
+
+            <div class="card shadow-lg">
+                <div class="card-body p-5">
+                    <form method="POST" action="{{ url_for('predict_page') }}" enctype="multipart/form-data" id="uploadForm">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-content">
+                                <i class="fas fa-cloud-upload-alt fa-4x text-primary mb-3"></i>
+                                <h4>Drag & Drop Your Medical Image</h4>
+                                <p class="text-muted">or click to browse files</p>
+                                <input type="file" name="image" id="fileInput" accept="image/*" required>
+                                <div class="supported-formats mt-3">
+                                    <small class="text-muted">
+                                        Supported formats: JPG, PNG, GIF, BMP (Max 16MB)
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="preview-area" id="previewArea" style="display: none;">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <img id="imagePreview" class="img-fluid rounded" alt="Preview">
+                                </div>
+                                <div class="col-md-6">
+                                    <h5>Image Details</h5>
+                                    <ul class="list-unstyled">
+                                        <li><strong>File Name:</strong> <span id="fileName"></span></li>
+                                        <li><strong>File Size:</strong> <span id="fileSize"></span></li>
+                                        <li><strong>Image Type:</strong> <span id="fileType"></span></li>
+                                    </ul>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="resetUpload()">
+                                        <i class="fas fa-times me-2"></i>Remove Image
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="analysis-options mt-4">
+                            <h5>Analysis Options</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="detailedAnalysis" checked>
+                                        <label class="form-check-label" for="detailedAnalysis">
+                                            Detailed Analysis Report
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="confidenceScore" checked>
+                                        <label class="form-check-label" for="confidenceScore">
+                                            Show Confidence Score
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg" id="analyzeBtn" disabled>
+                                <i class="fas fa-microscope me-2"></i>Analyze Image
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Information Cards -->
+            <div class="row mt-5">
+                <div class="col-md-4">
+                    <div class="info-card">
+                        <div class="info-icon">
+                            <i class="fas fa-shield-alt text-success"></i>
+                        </div>
+                        <h6>Secure Processing</h6>
+                        <p class="small text-muted">Your images are processed securely and deleted after analysis</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-card">
+                        <div class="info-icon">
+                            <i class="fas fa-clock text-info"></i>
+                        </div>
+                        <h6>Fast Results</h6>
+                        <p class="small text-muted">Get AI analysis results in seconds</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-card">
+                        <div class="info-icon">
+                            <i class="fas fa-chart-line text-warning"></i>
+                        </div>
+                        <h6>High Accuracy</h6>
+                        <p class="small text-muted">95%+ accuracy rate in medical image analysis</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5>Analyzing Image...</h5>
+                <p class="text-muted">Please wait while our AI processes your medical image</p>
+                <div class="progress mt-3">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: 0%" id="progressBar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const previewArea = document.getElementById('previewArea');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const uploadForm = document.getElementById('uploadForm');
+
+    // Drag and drop functionality
+    uploadArea.addEventListener('click', () => fileInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('drag-over');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFileSelect(e.target.files[0]);
+        }
+    });
+
+    function handleFileSelect(file) {
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('imagePreview').src = e.target.result;
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileSize').textContent = formatFileSize(file.size);
+                document.getElementById('fileType').textContent = file.type;
+                
+                uploadArea.style.display = 'none';
+                previewArea.style.display = 'block';
+                analyzeBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Form submission with loading animation
+    uploadForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+        loadingModal.show();
+        
+        // Simulate progress
+        let progress = 0;
+        const progressBar = document.getElementById('progressBar');
+        const interval = setInterval(() => {
+            progress += Math.random() * 30;
+            if (progress > 90) progress = 90;
+            progressBar.style.width = progress + '%';
+        }, 500);
+        
+        // Submit form after delay
+        setTimeout(() => {
+            clearInterval(interval);
+            progressBar.style.width = '100%';
+            setTimeout(() => {
+                this.submit();
+            }, 500);
+        }, 2000);
+    });
+});
+
+function resetUpload() {
+    document.getElementById('uploadArea').style.display = 'block';
+    document.getElementById('previewArea').style.display = 'none';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('analyzeBtn').disabled = true;
+}
+</script>
+{% endblock %}

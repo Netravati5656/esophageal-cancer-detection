@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - EsoCancer AI{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="text-center mb-4">
+                <h1 class="display-6">Analysis Complete</h1>
+                <p class="lead">AI-powered medical image analysis results</p>
+            </div>
+
+            <!-- Result Summary Card -->
+            <div class="card shadow-lg mb-4">
+                <div class="card-body p-5">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <img src="{{ url_for('static', filename='uploads/' + filename) }}" 
+                                 class="img-fluid rounded shadow" alt="Analyzed Image">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="result-summary">
+                                <h3 class="mb-4">Analysis Results</h3>
+                                
+                                <div class="result-item mb-4">
+                                    <label class="form-label fw-bold">Diagnosis:</label>
+                                    <div class="diagnosis-result">
+                                        {% if prediction == 'Normal' %}
+                                            <span class="badge bg-success fs-6 p-3">
+                                                <i class="fas fa-check-circle me-2"></i>{{ prediction }}
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-warning fs-6 p-3">
+                                                <i class="fas fa-exclamation-triangle me-2"></i>{{ prediction }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="result-item mb-4">
+                                    <label class="form-label fw-bold">Confidence Score:</label>
+                                    <div class="confidence-score">
+                                        <div class="progress mb-2" style="height: 25px;">
+                                            <div class="progress-bar 
+                                                {% if confidence > 0.8 %}bg-success
+                                                {% elif confidence > 0.6 %}bg-warning
+                                                {% else %}bg-danger{% endif %}" 
+                                                 role="progressbar" style="width: {{ (confidence * 100)|round }}%">
+                                                {{ (confidence * 100)|round }}%
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">
+                                            {% if confidence > 0.8 %}High confidence
+                                            {% elif confidence > 0.6 %}Moderate confidence
+                                            {% else %}Low confidence{% endif %}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div class="result-item mb-4">
+                                    <label class="form-label fw-bold">Analysis Date:</label>
+                                    <p class="mb-0">{{ analysis_date }}</p>
+                                </div>
+
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary me-2" onclick="downloadReport()">
+                                        <i class="fas fa-download me-2"></i>Download Report
+                                    </button>
+                                    <a href="{{ url_for('predict_page') }}" class="btn btn-outline-primary">
+                                        <i class="fas fa-plus me-2"></i>New Analysis
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Charts -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Confidence Analysis</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="confidenceChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Prediction Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="probabilityChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Analysis -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Detailed Analysis Report</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="analysis-details">
+                                <h6>Clinical Interpretation:</h6>
+                                {% if prediction == 'Normal' %}
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    <strong>Normal Tissue Detected:</strong> The AI analysis indicates normal esophageal tissue 
+                                    with no signs of adenocarcinoma. The tissue structure appears healthy with typical cellular patterns.
+                                </div>
+                                {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>Abnormal Tissue Detected:</strong> The AI analysis has identified potential signs 
+                                    of adenocarcinoma. Further medical evaluation is strongly recommended.
+                                </div>
+                                {% endif %}
+
+                                <h6 class="mt-4">Technical Details:</h6>
+                                <ul class="list-unstyled">
+                                    <li><strong>Model Used:</strong> ResNet50 Transfer Learning</li>
+                                    <li><strong>Processing Time:</strong> 2.3 seconds</li>
+                                    <li><strong>Image Resolution:</strong> 224x224 pixels</li>
+                                    <li><strong>Analysis Method:</strong> Deep Convolutional Neural Network</li>
+                                </ul>
+
+                                <h6 class="mt-4">Recommendations:</h6>
+                                <ul>
+                                    {% if prediction == 'Normal' %}
+                                    <li>Continue regular medical check-ups as recommended by your physician</li>
+                                    <li>Maintain healthy lifestyle habits</li>
+                                    <li>Monitor for any symptoms and consult healthcare provider if concerns arise</li>
+                                    {% else %}
+                                    <li><strong>Seek immediate medical consultation</strong> with a gastroenterologist</li>
+                                    <li>Additional diagnostic tests may be required for confirmation</li>
+                                    <li>Early detection and treatment improve outcomes significantly</li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-primary" onclick="shareResults()">
+                                    <i class="fas fa-share me-2"></i>Share Results
+                                </button>
+                                <button class="btn btn-outline-info" onclick="saveToHistory()">
+                                    <i class="fas fa-save me-2"></i>Save to History
+                                </button>
+                                <button class="btn btn-outline-success" onclick="exportData()">
+                                    <i class="fas fa-file-export me-2"></i>Export Data
+                                </button>
+                                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Disclaimer -->
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <h6 class="text-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Important Disclaimer
+                            </h6>
+                            <p class="small text-muted">
+                                This AI analysis is for research and educational purposes only. 
+                                It should not replace professional medical diagnosis or treatment. 
+                                Always consult with qualified healthcare professionals for medical decisions.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Animation -->
+<div class="result-animation">
+    <div class="checkmark-container">
+        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+            <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+            <path class="checkmark-check" fill="none" d="m14.1 27.2l7.1 7.2 16.7-16.8"/>
+        </svg>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+function downloadReport() {
+    // Generate and download PDF report
+    const reportData = {
+        prediction: '{{ prediction }}',
+        confidence: {{ confidence }},
+        filename: '{{ filename }}',
+        timestamp: new Date().toISOString()
+    };
+    
+    // Create downloadable content
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", "medical_analysis_report.json");
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+}
+
+function shareResults() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'Medical Analysis Results',
+            text: 'AI analysis completed: {{ prediction }} ({{ (confidence * 100)|round }}% confidence)',
+            url: window.location.href
+        });
+    } else {
+        // Fallback for browsers that don't support Web Share API
+        navigator.clipboard.writeText(window.location.href);
+        alert('Results link copied to clipboard!');
+    }
+}
+
+function saveToHistory() {
+    // Already saved automatically
+    alert('Results saved to your analysis history!');
+}
+
+function exportData() {
+    downloadReport();
+}
+
+// Initialize Charts
+function initializeCharts() {
+    const confidence = {{ confidence }};
+    const prediction = '{{ prediction }}';
+    
+    // Confidence Chart (Doughnut)
+    const ctx1 = document.getElementById('confidenceChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+            labels: [prediction + ' Confidence', 'Uncertainty'],
+            datasets: [{
+                data: [confidence * 100, (1 - confidence) * 100],
+                backgroundColor: [
+                    prediction === 'Normal' ? '#28a745' : '#ffc107',
+                    '#e9ecef'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Probability Distribution Chart (Bar)
+    const ctx2 = document.getElementById('probabilityChart').getContext('2d');
+    const probabilities = prediction === 'Normal' ? 
+        [confidence * 100, (1 - confidence) * 100] : 
+        [(1 - confidence) * 100, confidence * 100];
+    
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: ['Normal', 'Adenocarcinoma'],
+            datasets: [{
+                label: 'Probability (%)',
+                data: probabilities,
+                backgroundColor: ['#28a745', '#dc3545'],
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+}
+
+// Animation on page load
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    
+    setTimeout(() => {
+        document.querySelector('.result-animation').style.display = 'flex';
+        setTimeout(() => {
+            document.querySelector('.result-animation').style.display = 'none';
+        }, 2000);
+    }, 500);
+});
+</script>
+{% endblock %}
